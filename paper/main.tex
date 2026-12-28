@@ -1,0 +1,55 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,graphicx,booktabs,hyperref}
+\title{Real-Time Client-Side Video Super-Resolution, Frame Interpolation and HDR Reconstruction Using WebGPU}
+\author{Ashlin Govindasamy \\ ADGSTUDIOS}
+\date{\today}
+\begin{document}
+\maketitle
+\begin{abstract}
+We propose a browser-native pipeline for spatial video reconstruction, motion-compensated frame interpolation and inverse tone mapping. We formulate a resource-constrained optimization problem and outline a reproducible evaluation protocol. This is a research proposal; no experimental results are claimed.
+\end{abstract}
+\section{Observation model}
+Let $x_t$ denote an unknown high-resolution frame and $y_t$ its decoded low-resolution observation:
+\begin{equation}
+y_t=D_s(k*x_t)+n_t+e_t,
+\end{equation}
+where $D_s$ is downsampling, $k$ a blur kernel, $n_t$ noise and $e_t$ an approximation of compression error.
+\section{Spatial reconstruction}
+A candidate estimator is
+\begin{equation}
+\hat{x}_t=\arg\min_x \|D_s(k*x)-y_t\|_2^2+
+\lambda R(x).
+\end{equation}
+We compare Lanczos, GSR, FSR and Anime4K as practical reconstruction operators rather than assume that each solves this objective exactly.
+\section{Frame interpolation}
+Define backward sampling $W(x,u)(p)=x(p+u(p))$. Given estimated flows from intermediate coordinates to the two source frames, a candidate interpolator is
+\begin{equation}
+\hat{x}_{t+\alpha}=m_\alpha W(x_t,u_0)+(1-m_\alpha)W(x_{t+1},u_1).
+\end{equation}
+The mask $m_\alpha$ accounts for visibility and occlusion. Scene cuts must bypass interpolation.
+\section{Inverse tone mapping}
+For normalized linear SDR luminance $L$, investigate the monotone mapping
+\begin{equation}
+T(L)=L+(H-1)L^\gamma,\quad H\geq1,\ \gamma>1.
+\end{equation}
+This is a candidate highlight expansion, not recovery of original HDR information. Evaluate gamut mapping, clipping and display support.
+\section{Adaptive scheduling}
+For configuration $c$, maximize measured quality $Q(c)$ subject to
+\begin{equation}
+c^*=\arg\max_c Q(c),\quad
+\tau_{95}(c)\leq 1000/f,\quad M(c)\leq M_{\max},
+\end{equation}
+where latency is in milliseconds, $f$ is target presentation rate and $M$ is memory use. End-to-end latency and dropped frames must also be measured.
+\section{Evaluation protocol}
+Compare identical licensed source clips across native scaling, spatial upscalers and neural methods. Use PSNR, SSIM, perceptual metrics, temporal consistency, GPU latency, dropped frames, power where measurable, and blinded subjective ratings. Report device, browser, model version and output resolution. Separate synthetic degradation tests from real compressed footage. No benchmark data are available yet.
+\section{Implementation references}
+\begin{itemize}
+\item \url{https://github.com/Anime4KWebBoost/Anime4K-WebGPU}
+\item \url{https://github.com/SnapdragonGameStudios/snapdragon-gsr}
+\item \url{https://github.com/GPUOpen-Effects/FidelityFX-FSR}
+\item \url{https://github.com/MONZikWasTaken/Framegen}
+\item \url{https://github.com/hzwer/ECCV2022-RIFE}
+\end{itemize}
+Verify source and model licenses before integration. A formal literature review and reproducible experiments remain future work.
+\end{document}
+

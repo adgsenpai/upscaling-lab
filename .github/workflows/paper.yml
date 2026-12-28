@@ -17,6 +17,12 @@ jobs:
         run: latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
       - name: Test reference algorithms
         run: python3 -m unittest discover -s experiments -v
+      - name: Run synthetic benchmark
+        run: python3 -m src.math_engine > benchmark.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-benchmark
+          path: benchmark.json
       - uses: actions/upload-artifact@v4
         with:
           name: upscaling-lab-paper

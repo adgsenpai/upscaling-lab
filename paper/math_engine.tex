@@ -1,0 +1,29 @@
+\section{Candidate bounded adaptive reconstruction}
+For four adjacent scalar samples $(a,b,c,d)$ define the linear midpoint $L=(b+c)/2$ and cubic midpoint $C=(-a+9b+9c-d)/16$. Define
+\[
+r=|a-2b+c|+|b-2c+d|,\qquad w=(1+\kappa r)^{-1}.
+\]
+The proposed experimental operator is
+\[
+U=\operatorname{clip}_{[\min(b,c),\max(b,c)]}(L+w(C-L)).
+\]
+For $\kappa\geq0$, $w\in(0,1]$. The unclipped value is a convex combination of $L$ and $C$. Clipping guarantees no midpoint overshoot relative to the adjacent samples. Constant signals are reproduced exactly because $L=C=b$. On an interior affine signal, $r=0$ and $C=L$, hence affine midpoints are reproduced. This guarantee does not imply improved perceptual quality. The boundary extension can reduce accuracy near endpoints.
+\section{Confidence-weighted temporal fusion}
+Given a current sample $a$ and a motion-aligned history sample $b$, define
+\[
+w=\exp(-|a-b|/\sigma),\quad F(a,b)=\frac{a+wb}{1+w},\quad \sigma>0.
+\]
+The deviation from the current sample is bounded:
+\[
+|F-a|=\frac{w|b-a|}{1+w}\leq |b-a|e^{-|b-a|/\sigma}\leq \sigma/e.
+\]
+The final inequality follows by maximizing $z e^{-z/\sigma}$ over $z\geq0$. Thus large disagreement suppresses history. This does not establish temporal consistency under incorrect motion estimates. A two-dimensional motion-compensated implementation remains future work.
+\section{Luminance expansion properties}
+For $T(L)=L+(H-1)L^\gamma$, $H\geq1$, $\gamma>1$, the derivative is
+\[
+T'(L)=1+\gamma(H-1)L^{\gamma-1}\geq1.
+\]
+Consequently the mapping is strictly increasing on $[0,1]$, with endpoints $0,H$. For $H>1$ it is convex on the interior. This is a synthetic expansion curve, not a physical HDR reconstruction.
+\section{Numerical verification}
+The reference implementation tests constant preservation, original sample preservation, bounded interpolation, temporal rejection and luminance monotonicity. A deterministic synthetic benchmark compares linear and adaptive midpoint interpolation on sinusoidal, step and affine signals. These are scalar tests, not video or GPU performance measurements. No novelty relative to the literature is established.
+

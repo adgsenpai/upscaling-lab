@@ -1,0 +1,18 @@
+\section{Related work and research gap}
+BasicVSR organizes video restoration around propagation, alignment, aggregation and upsampling \cite{basicvsr}. BasicVSR++ extends this design with second-order propagation and flow-guided deformable alignment \cite{basicvsrpp}. These are useful quality references, but bidirectional processing requires future context and may increase streaming latency. RIFE estimates intermediate flow for arbitrary-time interpolation \cite{rife}. Its native GPU performance cannot be assumed to transfer to browser runtimes.
+Our research question is whether a causal, budget-aware browser pipeline can improve perceived quality without unacceptable presentation delay. We do not claim novelty of individual reconstruction operators.
+\section{Proposed adaptive algorithm}
+Let $b=1000/f$ be the presentation budget and let $\ell_t$ be measured processing time. Maintain an exponentially weighted estimate
+\[
+q_t=(1-\beta)q_{t-1}+\beta\ell_t.
+\]
+Order candidate profiles by calibrated quality. Starting from the cheapest profile, downgrade when $q_t>0.85b$ or frames are dropped; upgrade only after $N$ consecutive samples below $0.55b$. Reserve headroom for decoding and composition. Reset temporal history on seeking or scene cuts. The thresholds are initial engineering hypotheses, not fitted results.
+\section{Evaluation and ablations}
+Compare native scaling, spatial reconstruction alone, interpolation alone, and the combined adaptive pipeline. For normalized reference pixels define
+\[
+\mathrm{PSNR}=10\log_{10}(1/\mathrm{MSE}).
+\]
+Report temporal warping error only on valid non-occluded pixels, alongside subjective ratings. Use held-out clips, fixed degradation seeds and repeated device trials. Report median and 95th percentile latency, dropped-frame fraction, and startup delay. HDR requires separate display-aware evaluation; SDR PSNR cannot validate HDR fidelity.
+\bibliographystyle{plain}
+\bibliography{references}
+

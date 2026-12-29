@@ -1,0 +1,65 @@
+\section{Bounded causal temporal fusion}
+Motion-compensated super-resolution has been investigated in
+\cite{caballero2017,tao2017}. Here we isolate a scalar robust fusion
+operator rather than train a network. Let $S_t$ be the current spatial
+estimate, $H_t=W(R_{t-1},u_t)$ a backward bilinear sample, and
+$c_t\in[0,1]$ a prescribed confidence. For $0\leq\alpha<1$ and
+$\sigma>0$, define
+\[
+ R_t=S_t+\alpha c_t(H_t-S_t)
+ \exp(-(H_t-S_t)^2/(2\sigma^2)).
+\]
+Invalid samples and known scene cuts set confidence to zero.
+The coefficient of $H_t$ lies in $[0,\alpha]$, so convexity
+preserves any common interval containing both inputs.
+Writing $d=|H_t-S_t|$, the derivative of
+$d\exp(-d^2/(2\sigma^2))$ is
+$\exp(-d^2/(2\sigma^2))(1-d^2/\sigma^2)$.
+The maximum occurs at $d=\sigma$, yielding
+$|R_t-S_t|\leq\alpha c_t\sigma/\sqrt e$.
+
+\subsection{History stability}
+For fixed $S_t,c_t,u_t$, put $z=(H_t-S_t)/\sigma$.
+The derivative with respect to history is
+$\alpha c_t(1-z^2)e^{-z^2/2}$.
+For $z^2\leq1$ its magnitude is at most $\alpha c_t$;
+for $z^2>1$ the maximum of $(z^2-1)e^{-z^2/2}$
+is $2e^{-3/2}<1$. Thus the mean value theorem gives
+a Lipschitz constant $\alpha c_t$. Bilinear sampling with fixed
+coordinates has nonnegative weights summing to one and is
+nonexpansive in the maximum norm. Two trajectories with identical
+current inputs, motion and confidence therefore satisfy
+$\|R_t-R'_t\|_\infty\leq\alpha^t\|R_0-R'_0\|_\infty$.
+With an additional per-step perturbation bounded by $\delta$,
+iteration gives the bound
+$\alpha^t\|R_0-R'_0\|_\infty+\delta(1-\alpha^t)/(1-\alpha)$.
+These results do not cover confidence or flow inferred from history.
+
+\subsection{Synthetic temporal experiment}
+Twenty frames of size $24\times32$ contain a sinusoidal pattern
+with independent Gaussian noise of standard deviation $0.04$,
+clipped to $[0,1]$. Seed 42, $\alpha=0.8$, $\sigma=0.1$.
+Translation is one pixel per frame; wrong motion uses zero flow.
+At frame 10 a strong cut inverts intensities, while a subtle cut
+adds $0.06$. Reset uses oracle cut timing, not a detector.
+Mean squared error includes every pixel and frame.
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule
+Scenario & Current & EMA & BTF & Reset\\
+\midrule
+Static & 1.574 & .372 & .515 & .515\\
+Translation & 1.579 & .469 & .569 & .569\\
+Wrong motion & 1.579 & 10.065 & 2.035 & 2.035\\
+Strong cut & 1.578 & 20.396 & .658 & .619\\
+Subtle cut & 1.585 & .693 & .644 & .622\\
+\bottomrule
+\end{tabular}
+\end{center}
+Values are MSE multiplied by $10^3$, rounded from the executable
+benchmark. EMA uses the same warp and constant weight $0.8$.
+BTF loses to EMA under correct alignment and loses to current-only
+under wrong motion. Robust gating is not a substitute for motion
+validation. These are denoising/fusion experiments on synthetic
+same-resolution frames, not evidence of super-resolution detail
+recovery, real-video quality or GPU throughput.

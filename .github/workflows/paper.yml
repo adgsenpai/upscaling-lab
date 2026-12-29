@@ -21,12 +21,14 @@ jobs:
         run: |
           python3 -m src.math_engine > benchmark.json
           python3 -m src.boundary > boundary-benchmark.json
+          python3 -m src.directional > directional-benchmark.json
       - uses: actions/upload-artifact@v4
         with:
           name: synthetic-benchmark
           path: |
             benchmark.json
             boundary-benchmark.json
+            directional-benchmark.json
       - uses: actions/upload-artifact@v4
         with:
           name: upscaling-lab-paper

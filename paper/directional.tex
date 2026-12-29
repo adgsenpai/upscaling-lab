@@ -1,0 +1,15 @@
+\section{Directional cell-center reconstruction}
+Li and Orchard \cite{liorchard2001} estimate local covariance at coarse resolution to adapt interpolation along edges. Our much simpler candidate uses only four cell corners and does not implement their covariance estimator. Directional interpolation is established prior art; no novelty is asserted.
+Let $a,b,c,d$ denote the top-left, top-right, bottom-left and bottom-right samples. Define diagonal means $p=(a+d)/2$, $q=(b+c)/2$ and disagreements $u=|a-d|$, $v=|b-c|$. For $\epsilon>0$ set
+\[
+E=\frac{(v+\epsilon)p+(u+\epsilon)q}{u+v+2\epsilon}.
+\]
+The weights are positive and sum to unity, so $E$ lies in the convex hull of the four samples. For affine fields both diagonal means equal the true center, hence the operator reproduces affine fields. Reflection and rotation of the square merely exchange the diagonal pairs or their endpoints, so the center rule is invariant under square symmetries. This does not imply symmetry of the full separable pipeline.
+Writing $B=(p+q)/2$, subtraction gives
+\[
+E-B=\frac{(v-u)(p-q)}{2(u+v+2\epsilon)}.
+\]
+Thus the correction vanishes when diagonal disagreements or means coincide, and its magnitude is at most $|p-q|/2$. On the unit cell with $f(x,y)=xy$, the corners are $(0,0,0,1)$ and $E=\epsilon/[2(1+2\epsilon)]$, whereas the true center is $1/4$. Consequently the directional rule sacrifices exact bilinear reproduction. This is a concrete counterexample, not merely a numerical observation.
+We replace only odd-odd samples of the boundary-corrected separable reconstruction by $E$. The remaining samples are unchanged. The resulting algorithm retains original samples and local bounds, uses constant work per cell, and requires no motion or training data. The fixed $\epsilon=0.01$ assumes normalized intensities; scaling intensities requires scaling $\epsilon$ correspondingly.
+The benchmark evaluates 24 step edges spanning eight orientations and three offsets, plus planar, bilinear and smooth surfaces, using point sampling. All cases are retained in the JSON artifact. This is a controlled synthetic test, not evidence of video quality or GPU throughput.
+

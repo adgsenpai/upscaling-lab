@@ -1,0 +1,37 @@
+\section{Mixed-difference gated hybrid reconstruction}
+We investigate a low-cost alternative to structure-tensor gating. For cell
+corners $a,b,c,d$ in row-major order, let $r=|a-b-c+d|$ and
+$w=r/(r+\tau)$ with $\tau>0$. Let $A$ be the corrected separable
+operator and $B$ the directional center operator. Define $R=A+w(B-A)$
+at cell centers, leaving other samples unchanged.
+Since $0\le w<1$, the common cell bounds of $A,B$ imply the same
+bounds for $R$. On additive surfaces $f(x,y)=g(x)+h(y)$ the mixed
+difference vanishes identically, so $R=A$ regardless of curvature.
+This is not a general edge detector: axis-aligned steps also have zero
+mixed difference, and smooth nonseparable textures can activate the gate.
+For a twice continuously differentiable surface sampled at spacing $h$,
+the fundamental theorem of calculus gives
+\[
+a-b-c+d=\int_0^h\int_0^h f_{xy}(x+s,y+t)\,ds\,dt.
+\]
+Thus $w\le h^2\|f_{xy}\|_\infty/\tau$. The correction is bounded by
+$h^2\|f_{xy}\|_\infty |B-A|/\tau$; this is a perturbation bound,
+not a guarantee of improved accuracy. The threshold is intensity-scale
+dependent and fixed at 0.1 for normalized synthetic inputs.
+\paragraph{Risk-optimal reference.}
+For errors $e_A,e_B$ with finite second moments, put
+$u=E[e_A^2],v=E[e_B^2],c=E[e_Ae_B]$. The risk is
+$u+2w(c-u)+w^2(u+v-2c)$. Its curvature is
+$2E[(e_A-e_B)^2]$. If positive, the constrained optimum is
+$\operatorname{clip}_{[0,1]}((u-c)/(u+v-2c))$; otherwise the errors
+coincide almost surely and every weight is optimal. Ground truth is
+unavailable at inference, so this is a reference rather than a deployed
+estimator.
+\paragraph{Prior work.}
+Getreuer's reproducible study of linear interpolation
+(\url{https://doi.org/10.5201/ipol.2011.g_lmii}) describes separable
+kernels and bounded bilinear interpolation. Regularized local regression
+by Liu et al. (\url{https://doi.org/10.1109/TIP.2011.2150234})
+provides a related but distinct adaptive estimation approach.
+No novelty claim is made for the present gate.
+\paragraph{Synthetic results.} On 24 step-edge configurations, mean MSE for bilinear, BAR, EAR and hybrid respectively is 0.00834577, 0.00829435, 0.00751887, 0.00752783. On the additive smooth surface the hybrid equals BAR. On the nonseparable texture, BAR and hybrid MSE respectively are 0.02498290, 0.02866078. These fixed synthetic cases are not an independent video validation.

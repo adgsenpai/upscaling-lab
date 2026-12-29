@@ -18,11 +18,15 @@ jobs:
       - name: Test reference algorithms
         run: python3 -m unittest discover -s experiments -v
       - name: Run synthetic benchmark
-        run: python3 -m src.math_engine > benchmark.json
+        run: |
+          python3 -m src.math_engine > benchmark.json
+          python3 -m src.boundary > boundary-benchmark.json
       - uses: actions/upload-artifact@v4
         with:
           name: synthetic-benchmark
-          path: benchmark.json
+          path: |
+            benchmark.json
+            boundary-benchmark.json
       - uses: actions/upload-artifact@v4
         with:
           name: upscaling-lab-paper

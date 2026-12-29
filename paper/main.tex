@@ -6,7 +6,7 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-We propose a browser-native pipeline for spatial video reconstruction, motion-compensated frame interpolation and inverse tone mapping. We formulate a resource-constrained optimization problem and outline a reproducible evaluation protocol. This is a research proposal; no experimental results are claimed.
+We propose a browser-native pipeline for spatial video reconstruction, motion-compensated frame interpolation and inverse tone mapping. We formulate a resource-constrained optimization problem and outline a reproducible evaluation protocol. This is a research proposal; only synthetic numerical experiments are reported.
 \end{abstract}
 \section{Observation model}
 Let $x_t$ denote an unknown high-resolution frame and $y_t$ its decoded low-resolution observation:
@@ -41,7 +41,7 @@ c^*=\arg\max_c Q(c),\quad
 \end{equation}
 where latency is in milliseconds, $f$ is target presentation rate and $M$ is memory use. End-to-end latency and dropped frames must also be measured.
 \section{Evaluation protocol}
-Compare identical licensed source clips across native scaling, spatial upscalers and neural methods. Use PSNR, SSIM, perceptual metrics, temporal consistency, GPU latency, dropped frames, power where measurable, and blinded subjective ratings. Report device, browser, model version and output resolution. Separate synthetic degradation tests from real compressed footage. No benchmark data are available yet.
+Compare identical licensed source clips across native scaling, spatial upscalers and neural methods. Use PSNR, SSIM, perceptual metrics, temporal consistency, GPU latency, dropped frames, power where measurable, and blinded subjective ratings. Report device, browser, model version and output resolution. Separate synthetic degradation tests from real compressed footage. Synthetic benchmark data are available; real-video measurements remain pending.
 \section{Implementation references}
 \begin{itemize}
 \item \url{https://github.com/Anime4KWebBoost/Anime4K-WebGPU}
@@ -52,6 +52,7 @@ Compare identical licensed source clips across native scaling, spatial upscalers
 \end{itemize}
 Verify source and model licenses before integration. A formal literature review and reproducible experiments remain future work.
 \input{math_engine}
+\input{boundary}
 \input{related}
 \end{document}
 

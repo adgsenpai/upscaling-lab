@@ -1,0 +1,12 @@
+\section{Boundary-consistent reconstruction and two-dimensional extension}
+Shape preservation has a long history in numerical analysis. Fritsch and Carlson \cite{fritsch1980} derive monotonicity conditions for piecewise cubic interpolation. Our midpoint-only clipping is a weaker guarantee: it does not define a continuously differentiable monotone spline. Carlson and Fritsch \cite{carlson1985} study bicubic monotonicity; the separable operator below is not their algorithm and makes no claim of bicubic monotonicity.
+
+\subsection{Affine boundary extension}
+The original replicated boundary samples break affine reproduction at the first and last intervals. For $n\geq2$, define ghost samples $x_{-1}=2x_0-x_1$ and $x_n=2x_{n-1}-x_{n-2}$. If $x_i=A+Bi$, these satisfy the same affine law. Substitution into the cubic midpoint yields $C=A+B(i+1/2)=L$ for every interval, including boundaries. Since the midpoint belongs to the interval between its neighbors, clipping does not change it. Thus the corrected operator reproduces affine data everywhere in exact arithmetic.
+
+\subsection{Separable reconstruction}
+Let $S$ denote the corrected one-dimensional operator and define $P(X)=S_y(S_x(X))$ for a rectangular scalar image. Each inserted horizontal sample lies between its two neighbors; each inserted vertical sample lies between its two horizontally reconstructed neighbors. By transitivity, every output sample lies in the convex hull of the at most four coarse cell corners that bracket it. Original samples remain unchanged at even-even coordinates. A bilinear surface $A+Bx+Cy+Dxy$ is affine in either coordinate separately; therefore $P$ reproduces it exactly. The operator uses a constant number of arithmetic operations per output sample and has linear complexity in output pixel count. The nonlinear passes need not commute, and the convex-hull property does not guarantee recovery of diagonal edges or aliased texture.
+
+\subsection{Synthetic two-dimensional protocol}
+Five deterministic $33\times33$ reference images are point-sampled to $17\times17$, then reconstructed using bilinear, original bounded midpoint, and boundary-corrected bounded midpoint operators. This is a point-sampling experiment, not an antialiased camera model. The test includes smooth, planar, diagonal, checkerboard and near-Nyquist signals. Report all errors, including regressions. The executable benchmark is \texttt{python3 -m src.boundary}; its JSON output is retained by CI. No real-video or GPU performance claims follow from these tests.
+

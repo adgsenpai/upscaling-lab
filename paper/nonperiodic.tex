@@ -1,0 +1,18 @@
+\section{Nonperiodic spectral gating}
+For a rectangular $n\times m$ patch with $n,m\ge2$, let $L=D-A$ be the unweighted nearest-neighbor graph Laplacian without wraparound. Graph spectral filtering and interpolation are established techniques \cite{shumanpyramid}. The path graph eigenvectors have entries $\cos(\pi k(j+1/2)/n)$ for $0\le k,j<n$: substitution into the interior difference equation and the one-sided endpoint equations yields eigenvalues $4\sin^2(\pi k/(2n))$. The rectangular graph is a Cartesian product, so its Laplacian is a Kronecker sum and its eigenvalues are sums of the path eigenvalues. In particular,
+\[\Lambda=4\cos^2(\pi/(2n))+4\cos^2(\pi/(2m)).\]
+For $z=P-\bar P\mathbf 1$, define $E_G=\|Lz\|^2/(\Lambda^2\|z\|^2+\epsilon)$ with $\epsilon>0$. Expanding $z$ in the orthonormal eigenbasis proves $0\le E_G\le1$. Substitution into the existing exponential gate preserves its convex bounds and sample consistency. Each undirected edge contributes opposite signed differences to its endpoints, requiring $2nm-n-m$ edge visits and linear storage and work. No GPU timing follows from this count.
+
+For an affine patch $P_{ji}=aj+bi+c$, interior second differences vanish. Endpoint contributions yield $\|LP\|^2=2ma^2+2nb^2$; cross terms cancel because opposite endpoint signs sum to zero. Periodic indexing instead gives $2mn^2a^2+2nm^2b^2$. These are unnormalized energies, not reconstruction errors.
+
+\paragraph{Synthetic comparison.} Using the existing 27 cases and identical clamped patch extraction, the measured mean edge MSE (24 cases) and single texture MSE are:
+\begin{center}\begin{tabular}{rrrr}\toprule
+$\beta$ & boundary & edge & texture\\\midrule
+1 & periodic & .007567393 & .026172328\\
+1 & graph & .007549578 & .026377315\\
+3 & periodic & .007689273 & .025155386\\
+3 & graph & .007615964 & .025241655\\
+6 & periodic & .007878019 & .024995474\\
+6 & graph & .007736677 & .025008812\\\bottomrule
+\end{tabular}\end{center}
+All three graph settings improve mean edge error relative to matched periodic settings but worsen texture error. Neither boundary choice dominates. The additive smooth case remains at approximately $2.2871\times10^{-6}$. These are exploratory CPU results on reused synthetic cases, not held-out video evidence. The normalization changes along with boundary conditions; the experiment does not isolate their effects.

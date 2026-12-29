@@ -24,6 +24,7 @@ jobs:
           python3 -m src.directional > directional-benchmark.json
           python3 -m src.hybrid > hybrid-benchmark.json
           python3 -m src.frequency > frequency-benchmark.json
+          python3 -m src.nonperiodic > nonperiodic-benchmark.json
       - uses: actions/upload-artifact@v4
         with:
           name: synthetic-benchmark
@@ -33,6 +34,7 @@ jobs:
             directional-benchmark.json
             hybrid-benchmark.json
             frequency-benchmark.json
+            nonperiodic-benchmark.json
       - uses: actions/upload-artifact@v4
         with:
           name: upscaling-lab-paper

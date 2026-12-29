@@ -1,0 +1,30 @@
+\section{Frequency-gated directional reconstruction}
+Getreuer's contour-stencil interpolation uses directional total variation to infer local geometry \cite{getreuercontour2011}. Our experimental gate instead measures oscillatory energy; it is not a reproduction of that method or a claim of novelty.
+Let $P$ be a finite rectangular patch and $\Delta$ the periodic five-point Laplacian. Its Fourier eigenvalues are
+\[
+\lambda_{kl}=-4\sin^2(\pi k/n)-4\sin^2(\pi l/m).
+\]
+By Parseval and $\Delta \mathbf 1=0$, $\|\Delta P\|_2^2\le64\|P-\bar P\|_2^2$. Hence
+\[
+E(P)=\frac{\|\Delta P\|_2^2}{64\|P-\bar P\|_2^2+\epsilon}\in[0,1]
+\]
+for $\epsilon>0$. Define $w_\beta=w_0\exp(-\beta E)$ with $w_0=r/(r+\tau)$, $\tau>0$, $\beta\ge0$. The output is the convex combination of BAR and EAR with weight $w_\beta$. Thus local bounds are inherited and the original hybrid is recovered at $\beta=0$. Furthermore
+\[
+|R_\beta-R_0|=w_0(1-e^{-\beta E})|R_{\rm EAR}-R_{\rm BAR}|
+\le w_0\beta E|R_{\rm EAR}-R_{\rm BAR}|.
+\]
+The implementation extracts a $4\times4$ patch using clamped image coordinates, then applies periodic differences inside that patch. This creates artificial wraparound edges even on smooth ramps; the spectral bound remains valid but the estimator is not a pure measure of texture. Fixed patch size gives linear work in output pixel count, not a measured GPU speed.
+\begin{center}
+\begin{tabular}{lrr}
+\toprule
+Method & Mean edge MSE & Texture MSE\\
+\midrule
+BAR & .008294353 & .024982903\\
+HER & .007527827 & .028660784\\
+FGR ($\beta=1$) & .007567393 & .026172328\\
+FGR ($\beta=3$) & .007689273 & .025155386\\
+FGR ($\beta=6$) & .007878019 & .024995474\\
+\bottomrule
+\end{tabular}
+\end{center}
+The deterministic 24-edge suite and three other synthetic surfaces are reused from the hybrid benchmark. All three positive gate strengths worsen mean edge MSE relative to HER while improving its texture MSE. None beats BAR on the texture case. The additive smooth surface is unchanged to numerical precision. These are exploratory comparisons, not held-out validation. A nonperiodic graph Laplacian and independent test images are natural next experiments.

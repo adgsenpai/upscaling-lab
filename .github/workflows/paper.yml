@@ -23,6 +23,7 @@ jobs:
           python3 -m src.boundary > boundary-benchmark.json
           python3 -m src.directional > directional-benchmark.json
           python3 -m src.hybrid > hybrid-benchmark.json
+          python3 -m src.frequency > frequency-benchmark.json
       - uses: actions/upload-artifact@v4
         with:
           name: synthetic-benchmark
@@ -31,6 +32,7 @@ jobs:
             boundary-benchmark.json
             directional-benchmark.json
             hybrid-benchmark.json
+            frequency-benchmark.json
       - uses: actions/upload-artifact@v4
         with:
           name: upscaling-lab-paper

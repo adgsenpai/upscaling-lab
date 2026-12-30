@@ -7,5 +7,5 @@ ADGSTUDIOS research into browser-native video super-resolution, frame interpolat
 - `ultravision/`: browser upscaler (WebGL2, WebGPU), training and evaluation.
 - `paper/v1/`: preprint about UltraVision.
 
-Synthetic reference benchmarks are available; real-video and GPU measurements remain pending. Compile the paper with `pdflatex main.tex` from the paper directory.
+The preprint reports quality on 18 held-out images and timings on two GPUs: [10.5281/zenodo.25810318](https://doi.org/10.5281/zenodo.25810318). Tests on moving video and with viewers remain to be done. Compile the paper with `pdflatex main.tex` from the paper directory.
 

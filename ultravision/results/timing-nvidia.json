@@ -1,0 +1,122 @@
+[
+ {
+  "gpu": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 5060 Laptop GPU/PCIe/SSE2, OpenGL ES 3.2)",
+  "source": 360,
+  "output": 1080,
+  "method": "balanced",
+  "median": 0.3,
+  "p95": 0.5
+ },
+ {
+  "gpu": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 5060 Laptop GPU/PCIe/SSE2, OpenGL ES 3.2)",
+  "source": 360,
+  "output": 1080,
+  "method": "finish",
+  "median": 0.2,
+  "p95": 0.3
+ },
+ {
+  "gpu": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 5060 Laptop GPU/PCIe/SSE2, OpenGL ES 3.2)",
+  "source": 360,
+  "output": 1080,
+  "method": "network",
+  "median": 0.3,
+  "p95": 0.4
+ },
+ {
+  "gpu": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 5060 Laptop GPU/PCIe/SSE2, OpenGL ES 3.2)",
+  "source": 480,
+  "output": 1080,
+  "method": "balanced",
+  "median": 0.4,
+  "p95": 0.5
+ },
+ {
+  "gpu": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 5060 Laptop GPU/PCIe/SSE2, OpenGL ES 3.2)",
+  "source": 480,
+  "output": 1080,
+  "method": "finish",
+  "median": 0.2,
+  "p95": 0.3
+ },
+ {
+  "gpu": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 5060 Laptop GPU/PCIe/SSE2, OpenGL ES 3.2)",
+  "source": 480,
+  "output": 1080,
+  "method": "network",
+  "median": 0.3,
+  "p95": 0.5
+ },
+ {
+  "gpu": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 5060 Laptop GPU/PCIe/SSE2, OpenGL ES 3.2)",
+  "source": 720,
+  "output": 1080,
+  "method": "balanced",
+  "median": 0.6,
+  "p95": 0.7
+ },
+ {
+  "gpu": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 5060 Laptop GPU/PCIe/SSE2, OpenGL ES 3.2)",
+  "source": 720,
+  "output": 1080,
+  "method": "finish",
+  "median": 0.2,
+  "p95": 0.4
+ },
+ {
+  "gpu": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 5060 Laptop GPU/PCIe/SSE2, OpenGL ES 3.2)",
+  "source": 720,
+  "output": 1080,
+  "method": "network",
+  "median": 0.6,
+  "p95": 0.7
+ },
+ {
+  "gpu": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 5060 Laptop GPU/PCIe/SSE2, OpenGL ES 3.2)",
+  "source": 720,
+  "output": 1440,
+  "method": "balanced",
+  "median": 0.7,
+  "p95": 0.8
+ },
+ {
+  "gpu": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 5060 Laptop GPU/PCIe/SSE2, OpenGL ES 3.2)",
+  "source": 720,
+  "output": 1440,
+  "method": "finish",
+  "median": 0.3,
+  "p95": 0.4
+ },
+ {
+  "gpu": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 5060 Laptop GPU/PCIe/SSE2, OpenGL ES 3.2)",
+  "source": 720,
+  "output": 1440,
+  "method": "network",
+  "median": 0.6,
+  "p95": 0.8
+ },
+ {
+  "gpu": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 5060 Laptop GPU/PCIe/SSE2, OpenGL ES 3.2)",
+  "source": 1080,
+  "output": 2160,
+  "method": "balanced",
+  "median": 1.6,
+  "p95": 1.8
+ },
+ {
+  "gpu": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 5060 Laptop GPU/PCIe/SSE2, OpenGL ES 3.2)",
+  "source": 1080,
+  "output": 2160,
+  "method": "finish",
+  "median": 0.6,
+  "p95": 0.8
+ },
+ {
+  "gpu": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 5060 Laptop GPU/PCIe/SSE2, OpenGL ES 3.2)",
+  "source": 1080,
+  "output": 2160,
+  "method": "network",
+  "median": 1.5,
+  "p95": 1.6
+ }
+]

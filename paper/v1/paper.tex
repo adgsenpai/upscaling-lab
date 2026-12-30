@@ -1,0 +1,256 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,microtype,xcolor,pgfplots}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\providecommand{\doi}[1]{\href{https://doi.org/#1}{doi:\nolinkurl{#1}}}
+\usepackage{aliascnt}
+\usepackage[nameinlink,capitalise]{cleveref}
+\pgfplotsset{compat=1.18}
+\hypersetup{pdftitle={A 956-Parameter Video Upscaler for the Browser},pdfauthor={Ashlin Darius Govindasamy}}
+\newtheorem{theorem}{Theorem}[section]
+\newaliascnt{lemma}{theorem}\newtheorem{lemma}[lemma]{Lemma}\aliascntresetthe{lemma}
+\newaliascnt{proposition}{theorem}\newtheorem{proposition}[proposition]{Proposition}\aliascntresetthe{proposition}
+\newaliascnt{corollary}{theorem}\newtheorem{corollary}[corollary]{Corollary}\aliascntresetthe{corollary}
+\theoremstyle{definition}
+\newaliascnt{definition}{theorem}\newtheorem{definition}[definition]{Definition}\aliascntresetthe{definition}
+\theoremstyle{remark}
+\newaliascnt{remark}{theorem}\newtheorem{remark}[remark]{Remark}\aliascntresetthe{remark}
+\crefname{assumption}{Assumption}{Assumptions}
+\DeclareMathOperator{\clip}{clip}\DeclareMathOperator{\vect}{vec}\DeclareMathOperator{\diag}{diag}
+\newcommand{\R}{\mathbb R}\newcommand{\one}{\mathbf 1}
+\newcommand{\norm}[1]{\lVert#1\rVert}\newcommand{\abs}[1]{\lvert#1\rvert}
+\DeclareMathOperator{\spn}{span}\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\bias}{\bar e}
+\title{\bfseries\Large A 956-Parameter Video Upscaler for the Browser:\\[2pt]
+\normalsize Operator Analysis, 8-Bit Arithmetic, and a Bias Hidden by the Benchmark}
+\author{Ashlin Darius Govindasamy\\ \normalsize ADGSTUDIOS\\ \normalsize\url{https://github.com/adgsenpai}}
+\date{30 December 2026\\ \small Preprint, version 1. Not peer reviewed.}
+\begin{document}
+\maketitle
+\begin{abstract}
+\noindent We present and analyse UltraVision, a video upscaler that runs in a web page. A three-layer convolutional network with 956 parameters corrects bilinear scaling, and a finishing pass sharpens and debands within local limits. All activations are stored in ordinary 8-bit textures, so the method needs no floating-point render targets and runs on WebGL2 and WebGPU. The network was trained only on procedurally generated drawings. We describe the system with elementary linear algebra: the correction acts along the achromatic axis and preserves colour differences, the finishing pass is a state-dependent row-stochastic operator followed by a rank-one colour update, and any operator confined to the range of its input samples is at most second-order accurate at extrema. The analysis exposed a defect. On constant input the network returns one 8-bit level too much at every intensity. The defect was invisible in our benchmark, because the default colour conversion of the encoder tool darkened the test images by $0.99$ levels on average, and the network had learned to undo it. Chrome's hardware decoder shows no such darkening. We give the condition under which a constant offset raises PSNR and correct the shader by changing one constant. On 18 held-out images with unbiased conversion the shipped shader is not reliably different from Lanczos-3 ($-0.49$\,dB, 95\% interval $[-1.45,0.32]$), whereas the corrected one gains $0.79$\,dB $[0.34,1.27]$, and $1.60$\,dB over the bilinear scaling of the browser. The full pipeline takes a median of $6.2$\,ms per frame from 720p to 1080p on an integrated GPU and $0.6$\,ms on a laptop RTX~5060. No subjective study or temporal evaluation was performed.
+\end{abstract}
+\noindent\textbf{Keywords:} video upscaling, super-resolution, WebGL, WebGPU, quantised neural networks, evaluation bias, stochastic matrices, line art.
+
+\section{Introduction}
+Browsers enlarge video with bilinear filtering. Learned super-resolution gives far better results \cite{dong2016,basicvsr,basicvsrpp,caballero2017}, but most models are too large to run per frame inside a web page on an integrated GPU. Small sub-pixel networks \cite{shi2016} and shader-based upscalers for drawn animation \cite{anime4k} show that a few convolution layers can already help. We study the small end of this range. How much can be gained from under a thousand parameters, stored in textures that every WebGL2 device can render to? And which properties of such a pipeline can be proved rather than observed?
+
+The system was developed for a web video player of ADGSTUDIOS. The contributions are:
+\begin{enumerate}\setlength\itemsep{1pt}
+\item a complete browser upscaler with an 8-bit network, a bounded finishing pass and a frame-budget controller, with source code and weights (\cref{sec:system});
+\item an operator description with proofs of colour preservation, range preservation, an accuracy barrier for bounded operators, and termination of the controller (\cref{sec:analysis});
+\item the discovery, explanation and one-constant correction of a brightness bias that a biased test pipeline had concealed and rewarded (\cref{sec:bias});
+\item an evaluation on held-out images with ablations, and timings on two GPUs (\cref{sec:experiments}).
+\end{enumerate}
+We regard the third point as the one of general interest. The effect needs only a common tool with default settings and a trained model.
+
+\section{System}\label{sec:system}
+\subsection{Network}
+Let $y\in[0,1]^{3\times N}$ be a decoded frame with $N$ pixels and $\ell=(0.2126,0.7152,0.0722)^\top$ the luma weights. The network reads $\ell^\top y$ only. With $Q(x)=\frac1{255}\operatorname{round}(255\clip_{[0,1]}x)$ applied entrywise, the feature maps are
+\begin{equation}\label{eq:net}
+a_1=Q(W_1*\ell^\top y+b_1),\quad a_2=Q(W_2*a_1+b_2),\quad a_3=Q(W_3*a_2+b_3),
+\end{equation}
+with $3\times3$ kernels and channel counts $1\to8\to8\to4$, hence $80+584+292=956$ parameters. The clamp in $Q$ is the only nonlinearity besides rounding. Let $\mathcal S$ be the sub-pixel shuffle that places the four channels of $a_3$ on the $2\times2$ output pixels covering a source pixel \cite{shi2016}, and let $P$ be bilinear interpolation to twice the size. The doubled picture is
+\begin{equation}\label{eq:join}
+\hat x=Q\bigl(yP^\top+\one\,(\mathcal S a_3-o)^\top\bigr),\qquad o=\tfrac{128}{255},
+\end{equation}
+where $\one\in\R^3$. The constant $o$ represents zero correction in an unsigned texture. \Cref{sec:bias} shows that it should have been $\frac{129}{255}$. A layer renders to at most two RGBA textures. The cost is $9+18+18=45$ texture reads and $936$ multiplications per source pixel, plus two reads per doubled pixel. The same generator emits GLSL and WGSL from one set of weights.
+
+\subsection{Training}
+Weights are fitted with Adam \cite{kingma2014} and a cosine schedule for 28\,000 steps on $24\times24$ patches, after a race between eight initialisations. Rounding uses a pass-through gradient \cite{bengio2013}, as is common in quantisation-aware training \cite{jacob2018}. With residual $e=\hat x-x$ and $\mathrm{ov}(\hat x)$ the distance of $\hat x$ from the range of the reference in its $5\times5$ neighbourhood, the loss is
+\begin{equation}\label{eq:loss}
+\operatorname{mean}\sqrt{e^2+10^{-5}}+2\operatorname{mean}\mathrm{ov}(\hat x).
+\end{equation}
+The second term penalises halos. The 160 training pictures are drawn by a program from fixed seeds: flat areas with hard shadows, ink lines of varying width, hair, hatching, lettering, screen tone, buildings, foliage and gradients. No artwork, photograph or pretrained model is used. Each picture is reduced to five scales between $1/3$ and $3/4$ and encoded as one 4:2:0 H.264 frame.
+
+\subsection{Finishing pass}\label{sec:finish}
+The pass samples $\hat x$ at the output resolution. For a pixel let $c$ be the centre sample, $n_1,\dots,n_4$ its axial neighbours, $\bar n$ their mean, and $[\mathrm{lo},\mathrm{hi}]$ the channelwise range of these five values. An edge measure $\theta=\operatorname{smoothstep}(0.04,0.22,\norm{\mathrm{hi}-\mathrm{lo}})$ selects between smoothing and sharpening:
+\begin{equation}\label{eq:sharp}
+f_1=\clip_{[\mathrm{lo},\mathrm{hi}]}\bigl(c+(c-\bar n)\,(\theta s_+-(1-\theta)s_-)\bigr).
+\end{equation}
+Two further steps replace $f$ by $(1-\beta)f+\beta\clip_{[\mathrm{lo},\mathrm{hi}]}(g)$ with $\beta\in[0,1]$. In the first, $g$ is an average along a diagonal contour. In the second, $g$ is a wide average in nearly flat areas to hide banding. Finally the colour is adjusted by
+\begin{equation}\label{eq:colour}
+f\mapsto \clip_{[0,1]}(Mf),\qquad M=(1+\gamma)I-\gamma\,\one\ell^\top,\quad\gamma\ge0 .
+\end{equation}
+In the default preset, called Balanced, $s_+=0.25$, $s_-=0.15$ and $\gamma=0.014$.
+
+\subsection{Presentation}
+A controller watches windows of 60 frames or two seconds. After two consecutive overloaded windows it removes one stage: optional frame interpolation first, then output size in steps, then enhancement as a whole. The network runs only when the picture is enlarged and the doubled frame fits in $3840\times2160$. The interpolation stage estimates block motion on a $96\times54$ copy and is experimental. It is not evaluated here. Compared with learned interpolation \cite{rife} it is crude: one step of its motion field corresponds to 20 pixels in a 1080p frame.
+
+\section{Operator analysis}\label{sec:analysis}
+\subsection{Colour}
+\begin{proposition}\label{prop:chroma}
+Where no clamp is active and rounding is ignored, the network stage changes luma by the predicted correction $\delta=\mathcal Sa_3-o$ and leaves all channel differences of $yP^\top$ unchanged.
+\end{proposition}
+\begin{proof}
+The added term is $\one\delta^\top$. Since $\ell^\top\one=1$, luma changes by $\delta$. Every difference functional $d$ with $d^\top\one=0$ annihilates it.
+\end{proof}
+The network can thus sharpen lines but cannot create colour fringes. It cannot repair chroma that was lost to 4:2:0 subsampling either.
+\begin{proposition}\label{prop:colour}
+$M$ has eigenvalue $1$ with right eigenvector $\one$ and left eigenvector $\ell^\top$, and eigenvalue $1+\gamma$ on the plane $\{v:\ell^\top v=0\}$. Hence \eqref{eq:colour} without the clamp fixes greys, preserves luma, and scales every zero-luma component by $1+\gamma$.
+\end{proposition}
+\begin{proof}
+$M\one=(1+\gamma)\one-\gamma\one=\one$, $\ell^\top M=(1+\gamma)\ell^\top-\gamma\ell^\top=\ell^\top$, and $Mv=(1+\gamma)v$ if $\ell^\top v=0$. As $\ell^\top\one\neq0$, $\R^3$ is the direct sum of $\spn\{\one\}$ and that plane \cite{hornjohnson}.
+\end{proof}
+
+\subsection{Range}
+\begin{definition}
+A map $T:\R^n\to\R^m$ is \emph{state-dependent stochastic} (SDS) if for each $x$ there is a row-stochastic matrix $A(x)$ with $T(x)=A(x)x$.
+\end{definition}
+\begin{lemma}\label{lem:sds}
+SDS maps preserve constants, satisfy $\min x\le T(x)_i\le\max x$, and are closed under composition. A map is SDS if and only if every output lies in the range of the inputs.
+\end{lemma}
+\begin{proof}
+Convex combinations give the first two claims. For composition, $A_2A_1\ge0$ and $A_2A_1\one=\one$ \cite{seneta1981}. If $T(x)_i\in[\min x,\max x]$, it is a convex combination of the smallest and the largest input, which defines row $i$ of $A(x)$.
+\end{proof}
+\begin{proposition}\label{prop:finish}
+Per channel, the finishing pass before \eqref{eq:colour} is SDS, and each output lies in the range of the five samples around it. In particular it creates no overshoot relative to its input $\hat x$.
+\end{proposition}
+\begin{proof}
+$f_1\in[\mathrm{lo},\mathrm{hi}]$ by the clamp. Each later step is a convex combination of two values in that interval. The five samples are themselves bilinear, hence convex, combinations of pixels of $\hat x$. Apply \cref{lem:sds}.
+\end{proof}
+Halo limits in the finishing pass are therefore structural, while in the network they are only encouraged by \eqref{eq:loss}. Shape-preserving constraints of this kind have a long history \cite{fritsch1980}, and they have a price.
+\begin{theorem}[Barrier for range-bounded operators]\label{thm:barrier}
+Let $T$ be any reconstruction rule, linear or not and with any support, whose output lies in the range of its input samples. For sampling distance $h$ there is a quadratic $f$ whose midpoint value satisfies
+\[
+\abs{T-f(m)}\ge\tfrac18h^2\max\abs{f''}.
+\]
+Such rules are at most second-order accurate at extrema.
+\end{theorem}
+\begin{proof}
+Take $f(x)=-x^2$, $m=0$ and samples at $\pm\frac h2,\pm\frac{3h}2,\dots$ Every sample is at most $-h^2/4$, so $T\le-h^2/4$, while $f(0)=0$ and $\abs{f''}=2$.
+\end{proof}
+Cubic convolution \cite{keys1981} is more accurate on smooth data because it leaves this class. The analogue for conservation laws is the loss of accuracy of total-variation-diminishing schemes at extrema \cite{harten1983}. A learned correction should thus be free to leave the local range, and we measure in \cref{sec:ablation} how much it uses that freedom.
+
+\subsection{Arithmetic}
+Let $\norm{W_i}$ be the norm of layer $i$ induced by the maximum norm, that is the largest absolute row sum over inputs and taps.
+\begin{proposition}[Rounding]\label{prop:round}
+Let $a_3$ be computed by \eqref{eq:net} and $a_3^\circ$ by the same recursion with $Q$ replaced by the clamp alone. Then, with $u=\frac1{510}$,
+\[
+\norm{a_3-a_3^\circ}_\infty\le u\,\bigl(1+\norm{W_3}+\norm{W_3}\norm{W_2}\bigr).
+\]
+\end{proposition}
+\begin{proof}
+The clamp is nonexpansive and rounding adds at most $u$. So the errors obey $\epsilon_1\le u$ and $\epsilon_{i}\le\norm{W_{i}}\epsilon_{i-1}+u$.
+\end{proof}
+The trained weights have $\norm{W_1},\norm{W_2},\norm{W_3}=2.98,17.76,6.13$, so the guarantee is $0.227$, which is of little use. The spectral norms of the layers as convolution operators, computed from their symbols \cite{sedghi2018}, are $5.26$, $5.41$ and $2.24$. Measured on the held-out set, the largest deviation is $0.0108$ and the root mean square is $9.2\times10^{-4}$, or $0.23$ levels. Worst-case norms ignore cancellation and saturation. The effect on quality is $0.01$\,dB (\cref{sec:ablation}).
+
+\subsection{Controller}
+\begin{proposition}\label{prop:budget}
+With settings unchanged, the controller makes at most five reductions and never returns to an earlier state.
+\end{proposition}
+\begin{proof}
+Interpolation can be removed once. Each size step moves to one of three targets (1440p, 1080p, source size) with strictly smaller output area, so there are at most three. Removing the enhancement ends the process. No transition increases the cost, so no state recurs.
+\end{proof}
+
+\section{A bias that the benchmark rewarded}\label{sec:bias}
+\subsection{Response to constant input}
+\begin{theorem}\label{thm:dc}
+Let $\varsigma\in\R^8$ contain the sums of the first-layer kernels over their nine taps. If $\varsigma=0$, then for every constant input the output $a_3$ of \eqref{eq:net} is the same constant vector $a^\star$, with or without rounding. The stage \eqref{eq:join} then reproduces every constant image if and only if $a^\star=o\,\one$, up to clamping and rounding of the final result.
+\end{theorem}
+\begin{proof}
+For constant luma $\bar y$ and replicated borders, $W_1*\bar y+b_1=\bar y\varsigma+b_1=b_1$ does not depend on $\bar y$. The later layers map spatially constant input to spatially constant output. As $P\one=\one$, the result is $y+(a^\star_k-o)$ at sub-pixel $k$.
+\end{proof}
+Training starts from kernels with most of their mean removed, and the trained sums are small: $\abs{\varsigma_i}\le0.098$. We evaluated \eqref{eq:net} for all 256 grey levels. In every case, and for all four sub-pixels, $a_3=\frac{129}{255}$. The shipped shader with $o=\frac{128}{255}$ therefore adds exactly one level to every flat area. A test in Chrome confirms it: grey 100 becomes grey 101. Without rounding the offset would be $1.49$ levels.
+
+\subsection{Why the benchmark did not show it}
+\begin{proposition}\label{prop:shift}
+Let a method have error $e$ with mean $\bias$ and mean square $m$. Adding a constant $\delta\neq0$ to its output changes the mean square to $m+2\delta\bias+\delta^2$. This improves PSNR if and only if $\delta$ lies strictly between $0$ and $-2\bias$, and the best offset is $-\bias$.
+\end{proposition}
+\begin{proof}
+Expand the mean of $(e+\delta)^2$.
+\end{proof}
+So a constant brightening can only help if the images being compared are too dark. They were. Our training and test pipelines converted RGB to 4:2:0 and back with FFmpeg's default scaler flags. On the 18 held-out references at 720p, this round trip changes mean luma by $-0.985$ levels (range $-1.46$ to $-0.16$). Flat test patches are not affected, which makes the error easy to miss. With the flags \code{accurate\_rnd}, \code{full\_chroma\_int} and \code{full\_chroma\_inp} the mean change is $+0.04$.
+
+Training explains the rest.
+\begin{proposition}\label{prop:learn}
+Let a model have a free additive output offset and minimise $\mathbb E\,\varphi(\hat x-x)$ for a differentiable convex $\varphi$, with rounding and clamping inactive. Then $\mathbb E\,\varphi'(\hat x-x)=0$ at the optimum. For squared error the mean residual vanishes, so a mean bias $\beta$ of the interpolated input is compensated by a mean correction $-\beta$.
+\end{proposition}
+\begin{proof}
+Differentiate with respect to the offset. For $\varphi(e)=e^2$, $\mathbb E(\hat x-x)=0$ and $\hat x$ is the interpolated input plus the correction.
+\end{proof}
+The loss \eqref{eq:loss} is close to absolute error and has a halo term, so the statement applies only approximately. It predicts a correction near $+1$ level, as observed. With $\delta=1$ and $\bias\approx-1$, \cref{prop:shift} gives nearly the largest possible gain, and the metric rewards the defect.
+
+\subsection{Which pipeline is right?}
+What matters is the decoder that viewers use. We encoded each held-out reference at 720p with accurate conversion and BT.709 tags, played it in Chrome 157, and compared the mean luma of the presented frame with the source. The mean difference was $+0.05$ levels (range $-0.05$ to $0.19$) with hardware-accelerated graphics and $-0.04$ (range $-0.88$ to $0.32$) in the default headless configuration. The darkening belongs to the test tool and not to playback. We therefore set $o=\frac{129}{255}$. Constant input is then reproduced exactly for all 256 levels in the network stage.
+
+\section{Experiments}\label{sec:experiments}
+\subsection{Protocol}
+\textbf{Held-out set.} All artworks in the Ubuntu 26.04 community wallpaper packages, one variant each by a fixed filename rule: 18 images, both illustrations and photographs. None was used in training or for choosing settings. Each is cropped to 16:9 and reduced to a $1920\times1080$ reference. It is then reduced to 360, 480 or 720 lines with a bicubic filter, encoded as one H.264 frame (CRF 20, 4:2:0), decoded and enlarged. Unless stated otherwise, colour conversion is unbiased.
+
+\textbf{Artwork set.} Nine promotional images of drawn animation at five scale combinations, as used during development for measurement but not for training. They belong to third parties and are not redistributed.
+
+\textbf{Measures.} PSNR and SSIM \cite{wang2004} on luma. \emph{Halo} is the mean overshoot in levels beyond the $5\times5$ range of the reference near edges. Shader results are read back from Chrome with a software rasteriser. Intervals are 95\% bootstrap intervals over images \cite{efron1979}. For the mean over scales, the three scales of an image are averaged first.
+
+\subsection{Held-out results}
+\begin{table}[t]\centering\small
+\caption{Held-out images, output 1080p, unbiased conversion. $\Delta$ is the paired PSNR difference to Lanczos-3.}\label{tab:held}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lrrrrrrr}\toprule
+& \multicolumn{3}{c}{PSNR (dB) from} & \multicolumn{4}{c}{Mean over scales}\\\cmidrule(lr){2-4}\cmidrule(lr){5-8}
+Method & 360p & 480p & 720p & PSNR & SSIM & Halo & $\Delta$ [95\% CI]\\\midrule
+Browser (bilinear) & 35.77 & 37.11 & 39.49 & 37.46 & .9267 & .014 & $-0.82$ $[-1.06,-0.57]$\\
+Bicubic & 36.14 & 37.65 & 40.28 & 38.02 & .9310 & .064 & $-0.25$ $[-0.33,-0.17]$\\
+Lanczos-3 & 36.31 & 37.87 & 40.64 & 38.28 & .9325 & .124 & ---\\\midrule
+Finishing pass only & 35.94 & 37.34 & 39.85 & 37.71 & .9284 & .017 & $-0.56$ $[-0.71,-0.41]$\\
+Network only, corrected & 36.75 & 38.52 & 41.53 & 38.94 & .9340 & .035 & $+0.66$ $[+0.29,+1.06]$\\
+Both, as shipped ($o=128/255$) & 36.00 & 37.52 & 39.84 & 37.78 & .9275 & .043 & $-0.49$ $[-1.45,+0.32]$\\
+Both, corrected ($o=129/255$) & \textbf{36.86} & \textbf{38.67} & \textbf{41.66} & \textbf{39.06} & \textbf{.9345} & .040 & $+0.79$ $[+0.34,+1.27]$\\\bottomrule
+\end{tabular}
+\end{table}
+\Cref{tab:held} shows that the correction is decisive on this set. The shipped shader improves on the browser by only $0.32$\,dB, is below Lanczos on average, and has lower SSIM than bicubic scaling. Changing one constant adds $1.28$\,dB. The effect is large because one level is a large error at these quality levels: at $42$\,dB the mean squared error is $4.1$ squared levels, and by \cref{prop:shift} an unbiased method loses $0.95$\,dB from an offset of one. The corrected method has a third of the overshoot of Lanczos. It is not better everywhere: it beats Lanczos on 11 of 18 images, and at 720p the worst case is $0.73$\,dB below, on an illustration made of geometric shapes.
+
+\subsection{Conclusions depend on the conversion}
+\begin{table}[t]\centering\small
+\caption{The same shaders under default (biased) and accurate conversion. PSNR in dB, mean over scales.}\label{tab:flip}
+\begin{tabular}{lrrrr}\toprule
+& \multicolumn{2}{c}{Held-out set} & \multicolumn{2}{c}{Artwork set}\\\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Method & default & accurate & default & accurate\\\midrule
+Browser (bilinear) & 36.56 & 37.46 & 29.26 & 29.41\\
+Lanczos-3 & 37.28 & 38.28 & 30.47 & 30.67\\
+As shipped & \textbf{38.48} & 37.78 & \textbf{31.44} & 31.29\\
+Corrected & 38.14 & \textbf{39.06} & 31.26 & \textbf{31.46}\\\bottomrule
+\end{tabular}
+\end{table}
+\Cref{tab:flip} repeats the evaluation with FFmpeg's default flags. The ranking of the shipped and the corrected shader reverses on both sets. Under default conversion the defect looks like an improvement of $0.18$ to $0.34$\,dB. The gain over the browser that we had recorded on the artwork set, $2.18$\,dB, becomes $1.88$\,dB for the shipped shader without the bias, and $2.05$\,dB after the correction. SSIM gave a warning that PSNR did not: on the held-out set, even with default conversion, the corrected shader had the higher SSIM ($.9338$ against $.9286$).
+
+\subsection{Ablations}\label{sec:ablation}
+The finishing pass alone gains $0.25$\,dB over the browser and does not reach Lanczos, in line with \cref{prop:finish,thm:barrier}. The network provides most of the gain, and the finishing pass adds $0.12$\,dB on top. We then studied the corrected network stage in a separate NumPy implementation of \eqref{eq:net}, which agrees with the shader to within $0.05$\,dB. Computing activations without rounding changes the mean PSNR by $0.01$\,dB, so 8-bit storage costs almost nothing. Clamping the doubled picture to the $3\times3$ range of the source lowers PSNR by $0.06$\,dB and the halo from $.037$ to $.023$. Only $0.8\%$ of the doubled pixels leave that range. The barrier of \cref{thm:barrier} is real but, for this content, almost irrelevant. A hard bound would be a reasonable option for viewers who dislike halos.
+
+\subsection{Speed}
+\begin{table}[t]\centering\small
+\caption{Time per frame in ms, median / 95th percentile of 300 frames, WebGL2.}\label{tab:speed}
+\begin{tabular}{lrrrr}\toprule
+& \multicolumn{2}{c}{Intel RPL-P (integrated)} & \multicolumn{2}{c}{NVIDIA RTX 5060 Laptop}\\\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Source $\to$ output & finishing only & full & finishing only & full\\\midrule
+360p $\to$ 1080p & 1.0 / 2.3 & 2.6 / 7.7 & 0.2 / 0.3 & 0.3 / 0.5\\
+480p $\to$ 1080p & 1.1 / 4.6 & 4.3 / 8.6 & 0.2 / 0.3 & 0.4 / 0.5\\
+720p $\to$ 1080p & 1.1 / 1.4 & 6.2 / 9.3 & 0.2 / 0.4 & 0.6 / 0.7\\
+720p $\to$ 1440p & 1.6 / 2.1 & 6.1 / 6.6 & 0.3 / 0.4 & 0.7 / 0.8\\
+1080p $\to$ 2160p & 3.9 / 4.3 & 16.5 / 22.8 & 0.6 / 0.8 & 1.6 / 1.8\\\bottomrule
+\end{tabular}
+\end{table}
+\Cref{tab:speed} gives synchronous timings in Chrome 157 on a laptop with an Intel Core i7-13620H on mains power. Each frame uploads a still from a canvas, draws all passes and forces completion by reading one pixel. Video decoding and page composition are excluded, and other programs were running. The integrated GPU handles all 1080p cases well within the $41.7$\,ms of 24\,fps film. At 2160p output it is within that budget but does not reliably reach 60\,fps. The cost follows the number of source pixels, as the read count in \cref{sec:system} suggests.
+
+\section{Discussion}
+\paragraph{Checks worth adding.} Two inexpensive tests would have caught the error. The first is to pass constant images through the model at every grey level. The second is to report the mean error of the degraded input before any method is applied. If it is not close to zero, a model can gain by brightening. Any learned restoration method trained and tested through the same lossy tool chain is exposed to this, and small networks at high PSNR are the most sensitive, by \cref{prop:shift}.
+
+\paragraph{Limitations.} We evaluated single frames. Temporal stability, heavily compressed streams and real episodes are not covered, and there was no subjective study. We did not compare against other neural or shader upscalers, so nothing here ranks this method among them. The held-out set is small and is not a standard benchmark. The network was corrected but not retrained with unbiased conversion, which may give further gains. Timings come from one machine and exclude mobile devices.
+
+\section{Conclusion}
+A network with 956 parameters in 8-bit textures improves on browser scaling by $1.60$\,dB on held-out images, and by $0.79$\,dB on Lanczos-3, at a few milliseconds per frame on an integrated GPU. It does so only after a correction that our own benchmark argued against. Analysing the operator on constant input took a few lines and revealed what a table of averages had hidden.
+
+\section*{Data and code availability}
+The shaders, weights, training program, evaluation scripts and per-image results are in the directory \code{ultravision} of \url{https://github.com/adgsenpai/upscaling-lab}. The held-out images are distributed by Ubuntu in the \code{ubuntu-wallpapers} packages.
+\section*{Use of AI tools}
+An AI assistant was used to help write the software, the evaluation code, the derivations and the text of this manuscript.
+\section*{Competing interests}
+The author develops the software described here and declares no other competing interests. No external funding was received.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+\end{document}

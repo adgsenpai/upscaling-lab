@@ -1,0 +1,61 @@
+\section{Dense motion confidence and failure modes}
+For current-to-previous displacement $u(p)$ and reverse field $v$,
+define $b=W(v,u)(p)$ and
+\[
+q=\frac{\|u+b\|_2^2}{0.5+0.01(\|u\|_2^2+\|b\|_2^2)}.
+\]
+The hard threshold $q<1$ follows the occlusion criterion of
+Meister, Hur and Roth, UnFlow (AAAI 2018, Eq. 1,
+\url{https://arxiv.org/abs/1711.07837}).
+We compare it with Gaussian $e^{-q/2}$, compact $(1-q)_+^2$,
+and joint $\exp[-(q+d^2/\eta^2)/2]$ confidence, where
+$d=S_t-W(S_{t-1},u)$ and $\eta=0.08$.
+Invalid coordinates bypass history. These are candidate gates,
+not a reproduction of the UnFlow neural estimator.
+
+\subsection{Sensitivity and identifiability}
+For fixed valid coordinates and fixed observed frames, all gates
+are independent of reconstructed history and lie in $[0,1]$.
+The previous contraction proof therefore applies.
+The compact gate is continuously differentiable on $q\geq0$,
+with derivative $-2(1-q)$ below one and zero above one.
+Its Lipschitz constant is two; the Gaussian constant is one half.
+Multiplying by the bounded intensity residual gives
+\[
+|R(q)-R(q')|\leq
+\frac{\alpha\sigma}{\sqrt e} L_c |q-q'|.
+\]
+This does not hold for hard rejection across its threshold.
+For any incorrect constant displacement $u=a$, a constant
+reverse field $v=-a$ gives $q=0$ wherever sampling is valid.
+Consequently geometric consistency alone cannot certify correct
+correspondence. Joint gating may also fail on repeated textures
+or reject correct correspondence under exposure changes.
+
+\subsection{Reproducible ablation}
+The standard-library reference uses 12 frames of size $16\times24$,
+three independent seeds (42--44), Gaussian noise of standard
+deviation 0.04, and a translating sinusoidal pattern. Correct
+motion uses one-pixel translation; inconsistent motion uses zero
+forward and unit reverse displacement; consistent wrong motion
+uses zero in both directions. The illumination case adds 0.12
+to the clean target starting at frame six. All pixels, including
+boundaries and the initial frame, enter the MSE.
+\begin{center}
+\begin{tabular}{lrrrrrr}
+\toprule
+Case & Current & BTF & Hard & Gaussian & Compact & Joint\\
+\midrule
+Correct &1.624&.666&.666&.666&.666&.954\\
+Inconsistent &1.624&2.393&1.624&1.562&1.624&1.616\\
+Consistent wrong &1.624&2.393&2.393&2.393&2.393&1.966\\
+Illumination &1.624&1.017&1.017&1.017&1.017&1.127\\
+\bottomrule
+\end{tabular}
+\end{center}
+MSE is scaled by $10^3$. Joint confidence reduces wrong-motion
+error but remains worse than current-only reconstruction in the
+consistent-wrong case. It also sacrifices denoising with correct
+motion. The illumination result averages across the entire sequence,
+not only the transition. No real-video, estimated-flow or GPU
+performance conclusions follow from this experiment.

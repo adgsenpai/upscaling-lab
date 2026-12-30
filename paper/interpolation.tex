@@ -1,0 +1,37 @@
+\section{Regularized visibility-weighted interpolation}
+Jiang et al.\ \cite{jiang2018} approximate intermediate backward flows and fuse warped frames using learned visibility. We isolate the fusion operator, without reproducing their neural model. Let $A,B$ be normalized warped samples, $F=(1-t)X_0+tX_1$ an unwarped fallback, and $a=(1-t)v_0,b=tv_1$ for $t,v_i\in[0,1]$. For $\epsilon>0$ define
+\[
+R=\frac{aA+bB+\epsilon F}{a+b+\epsilon}.
+\]
+All three normalized coefficients are nonnegative and sum to one. Hence $R$ lies in the convex hull of its inputs and preserves constants. For fixed weights the triangle inequality gives
+\[
+|R-R'|\leq \max(|A-A'|,|B-B'|,|F-F'|).
+\]
+Swapping endpoints and visibility and replacing $t$ by $1-t$ preserves the coefficients up to permutation. At $t=0$ exact endpoint warping implies $A=F=X_0$ and $b=0$, hence $R=X_0$ even if $v_0=0$; the other endpoint follows by symmetry.
+\subsection{Conditioning and bias}
+Writing $s=a+b$, for $s>0$ let $M=(aA+bB)/s$. Then
+\[
+R-M=\frac{\epsilon}{s+\epsilon}(F-M).
+\]
+This identity gives a sharp bound on fallback bias for normalized samples, attained when $F$ and $M$ are opposite endpoints of the intensity interval. At $s=0$, $R=F$. Differentiation gives $\partial_a R=(A-R)/(s+\epsilon)$ and analogously for $b$. Thus the gradient in the weight coordinates has infinity norm at most $1/\epsilon$, and integration along a segment in the nonnegative quadrant gives
+\[
+|R(a,b)-R(a',b')|\leq (|a-a'|+|b-b'|)/\epsilon.
+\]
+The bound assumes fixed samples, not image-dependent motion or visibility.
+\subsection{Synthetic translation experiment}
+The reference implementation uses bilinear backward sampling on a $40\times24$ scalar grid. The analytic signal is
+$X_s(x,y)=0.5+0.3\sin(0.4(x-s))+0.1\cos(0.3y)$,
+with endpoint displacement four pixels. At $t=1/4,1/2,3/4$ the true backward offsets are integers, avoiding resampling error in the oracle case. We evaluate the interior 32 columns, all rows, and all three times (2304 samples per scenario). Visibility is artificially suppressed in two scenarios; this is not a physical occlusion dataset. The wrong-motion scenario uses zero displacement. The unregularized baseline uses crossfade if both weights vanish. With $\epsilon=0.05$, measured MSE multiplied by $10^3$ is:
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+Scenario & Crossfade & Motion & Regularized\\
+\midrule
+Correct & 2.910927 & 0 & 0.006601\\
+Wrong & 2.910927 & 2.910927 & 2.910927\\
+One hidden & 2.910927 & 0 & 0.035777\\
+Both hidden & 2.910927 & 2.910927 & 2.910927\\
+\bottomrule
+\end{tabular}
+\end{center}
+Regularization worsens the oracle baseline and cannot repair consistently wrong motion. The one-hidden baseline has residual floating-point error below $10^{-30}$. Both-hidden output is merely a crossfade, not recovery of missing content. These negative results motivate a motion-aligned fallback or adaptive regularization, neither validated here. The deterministic tests cover convex bounds, symmetry, constants, endpoints, zero visibility, fixed-weight stability and benchmark reproducibility. No learned flow, real footage, or GPU timings are evaluated.

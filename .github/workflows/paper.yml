@@ -27,6 +27,7 @@ jobs:
           python3 -m src.nonperiodic > nonperiodic-benchmark.json
           python3 -m src.temporal > temporal-benchmark.json
           python3 -m src.motion_confidence > motion-confidence-benchmark.json
+          python3 -m src.interpolation > interpolation-benchmark.json
       - uses: actions/upload-artifact@v4
         with:
           name: synthetic-benchmark
@@ -39,6 +40,7 @@ jobs:
             nonperiodic-benchmark.json
             temporal-benchmark.json
             motion-confidence-benchmark.json
+            interpolation-benchmark.json
       - uses: actions/upload-artifact@v4
         with:
           name: upscaling-lab-paper

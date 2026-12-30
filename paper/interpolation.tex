@@ -35,3 +35,59 @@ Both hidden & 2.910927 & 2.910927 & 2.910927\\
 \end{tabular}
 \end{center}
 Regularization worsens the oracle baseline and cannot repair consistently wrong motion. The one-hidden baseline has residual floating-point error below $10^{-30}$. Both-hidden output is merely a crossfade, not recovery of missing content. These negative results motivate a motion-aligned fallback or adaptive regularization, neither validated here. The deterministic tests cover convex bounds, symmetry, constants, endpoints, zero visibility, fixed-weight stability and benchmark reproducibility. No learned flow, real footage, or GPU timings are evaluated.
+
+\subsection{Adaptive regularization: conditioning without full-confidence bias}
+Replace the fixed fallback coefficient by $r(s)=\epsilon(1-s)^2$,
+where $s=a+b\in[0,1]$ and $0<\epsilon\leq 1/2$. Define
+\[
+R_*=\frac{aA+bB+r(s)F}{s+r(s)}.
+\]
+The denominator $D(s)$ has derivative $1-2\epsilon(1-s)\geq0$;
+therefore $D(s)\geq D(0)=\epsilon$. Convexity, constant preservation
+and time reversal follow from the nonnegative normalized coefficients.
+At full visibility $s=1$, the fallback vanishes; at $s=0$ the
+output is exactly $F$. For $s>0$,
+\[
+|R_*-M|=\frac{r(s)}{s+r(s)}|F-M|
+\leq \frac{\epsilon}{s+\epsilon}|F-M|.
+\]
+This compares deviation from the unregularized estimate, not
+necessarily error against ground truth. Differentiation gives
+\[
+\partial_a R_*=\frac{A-R_*+r'(s)(F-R_*)}{D(s)}.
+\]
+For normalized samples the magnitude is at most
+$(1+2\epsilon)/\epsilon$, as is the derivative with respect to $b$.
+The admissible weight triangle is convex, so integration along a
+segment proves a Lipschitz bound with this constant in the weight
+$\ell_1$ norm. These statements assume fixed samples and do not
+control errors of the motion estimator.
+
+\paragraph{Counterexample.}
+If $A=B=1$, $F=0$, the truth is zero and $s=1$, adaptive fusion
+has squared error one, while fixed fusion has squared error
+$(1+\epsilon)^{-2}<1$. Thus confidence calibration is essential:
+eliminating fallback bias is not universally desirable.
+
+\paragraph{Measured comparison.}
+Using the same synthetic translation protocol and $\epsilon=0.05$,
+the measured MSE multiplied by $10^3$ is:
+\begin{center}
+\begin{tabular}{lrr}
+\toprule
+Scenario & Fixed & Adaptive\\
+\midrule
+Correct & 0.006601 & 0\\
+Wrong & 2.910927 & 2.910927\\
+One hidden & 0.035777 & 0.008717\\
+Both hidden & 2.910927 & 2.910927\\
+\bottomrule
+\end{tabular}
+\end{center}
+The one-hidden error falls by approximately 75.6 percent but remains
+above the oracle unregularized baseline. Incorrect motion and missing
+observations remain unresolved. The implementation uses independent
+confidence values, unlike the complementary visibility constraint in
+Jiang et al.\ \cite{jiang2018}. This is an isolated candidate fusion
+rule, not a reproduction of their learned system or a novelty claim.
+No real-video or GPU measurements are implied.

@@ -8,10 +8,19 @@ def blend(a,b,f,t,v0,v1,eps=.05):
     w,z=(1-t)*v0,t*v1
     return (w*a+z*b+eps*f)/(w+z+eps)
 
+def adaptive_blend(a,b,f,t,v0,v1,eps=.05):
+    """Confidence-dependent fallback; normalized scalar inputs."""
+    if not all(0<=x<=1 for x in (a,b,f,t,v0,v1)) or not 0<eps<=.5:
+        raise ValueError("invalid normalized input or epsilon")
+    w,z=(1-t)*v0,t*v1
+    s=w+z
+    r=eps*(1-s)**2
+    return (w*a+z*b+r*f)/(s+r)
+
 def benchmark():
     out={}
     for scenario in ('correct','wrong','one_hidden','both_hidden'):
-        errors=dict(crossfade=0.,motion=0.,regularized=0.)
+        errors=dict(crossfade=0.,motion=0.,regularized=0.,adaptive=0.)
         n=0
         for t in (.25,.5,.75):
             def signal(x,y,s): return .5+.3*math.sin(.4*(x-s))+.1*math.cos(.3*y)
@@ -28,7 +37,7 @@ def benchmark():
                     w,z=(1-t)*p,t*q
                     m=(w*a[y][x]+z*b[y][x])/(w+z) if w+z else f
                     truth=signal(x,y,4*t)
-                    for k,r in zip(errors,(f,m,blend(a[y][x],b[y][x],f,t,p,q))):
+                    for k,r in zip(errors,(f,m,blend(a[y][x],b[y][x],f,t,p,q),adaptive_blend(a[y][x],b[y][x],f,t,p,q))):
                         errors[k]+=(r-truth)**2
                     n+=1
         out[scenario]={k:v/n for k,v in errors.items()}
